@@ -1,4 +1,4 @@
 User-agent: *
-Allow: /takestack/
+Allow: /takestack-launch/
 
-Sitemap: https://cheerfulduck.com/takestack/sitemap.xml
+Sitemap: https://dnncha.github.io/takestack-launch/sitemap.xml

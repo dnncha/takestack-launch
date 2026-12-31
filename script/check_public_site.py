@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_PAGES = {"index.html":"https://dnncha.github.io/takestack-launch/","support/index.html":"https://dnncha.github.io/takestack-launch/support","privacy/index.html":"https://dnncha.github.io/takestack-launch/privacy"}
@@ -53,9 +54,33 @@ def main():
     if not any("subject=TakeStack%20support" in link for link in support.mail_links): errors.append("support page: missing TakeStack support email subject")
     for stale in STALE_ROUTES:
         if (ROOT/stale).exists() or (ROOT/f"{stale}.html").exists(): errors.append(f"stale public route remains: {stale}")
-    sitemap=(ROOT/"sitemap.xml").read_text(encoding="utf-8")
+    sitemap_path=ROOT/"sitemap.xml"
+    sitemap=sitemap_path.read_text(encoding="utf-8")
+    try:
+        ET.fromstring(sitemap)
+    except ET.ParseError as exc:
+        errors.append(f"sitemap.xml: invalid XML: {exc}")
     for canonical in PUBLIC_PAGES.values():
         if canonical not in sitemap: errors.append(f"sitemap missing {canonical}")
+    favicon_path=ROOT/"favicon.svg"
+    if not favicon_path.is_file():
+        errors.append("missing favicon.svg")
+    else:
+        try:
+            ET.fromstring(favicon_path.read_text(encoding="utf-8"))
+        except ET.ParseError as exc:
+            errors.append(f"favicon.svg: invalid XML: {exc}")
+    robots_path=ROOT/"robots.txt"
+    if not robots_path.is_file():
+        errors.append("missing robots.txt")
+    else:
+        robots=robots_path.read_text(encoding="utf-8")
+        if "Allow: /takestack-launch/" not in robots:
+            errors.append("robots.txt: missing Allow: /takestack-launch/")
+        if "Sitemap: https://dnncha.github.io/takestack-launch/sitemap.xml" not in robots:
+            errors.append("robots.txt: missing canonical sitemap URL")
+        if "cheerfulduck.com/takestack" in robots:
+            errors.append("robots.txt: stale cheerfulduck.com/takestack reference")
     if errors:
         print("Public-site validation failed:", file=sys.stderr)
         for error in errors: print(f"- {error}", file=sys.stderr)
